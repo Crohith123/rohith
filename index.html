@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>YouTube</title>
+<style>
+  :root{
+    --yt-red:#FF0000; --bg:#0f0f0f; --card:#181818; --muted:#aaa; --text:#f1f1f1; --soft:#232323;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+
+  /* Header */
+  header{position:sticky;top:0;z-index:50;background:#111;border-bottom:1px solid #1f1f1f;
+         display:flex;align-items:center;gap:12px;padding:10px 16px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:900;color:var(--yt-red);font-size:20px;letter-spacing:.2px}
+  .logo .text{color:#fff}
+  .search{flex:1;display:flex;gap:8px;max-width:650px;margin:0 auto}
+  .search input{flex:1;padding:10px 14px;border:1px solid #2a2a2a;border-radius:24px;background:#0b0b0b;color:#ddd;outline:none}
+  .search button{padding:10px 16px;border-radius:24px;background:var(--soft);color:#fff;border:1px solid #2a2a2a;cursor:pointer}
+  .actions{display:flex;gap:8px;align-items:center}
+  .btn{padding:8px 12px;border-radius:20px;border:1px solid #2a2a2a;background:#141414;color:#fff;cursor:pointer}
+  .btn.primary{background:var(--yt-red);border-color:var(--yt-red);font-weight:700}
+
+  /* Tabs under header */
+  .tabs{position:sticky;top:58px;z-index:45;background:#111;border-bottom:1px solid #1f1f1f;overflow:auto;white-space:nowrap}
+  .tabs .tab{display:inline-block;margin:8px 8px;padding:8px 14px;border-radius:18px;background:#222;color:#ddd;border:1px solid #2a2a2a;cursor:pointer}
+  .tabs .tab.active{background:#fff;color:#111;border-color:#fff}
+
+  /* Layout */
+  .app{display:grid;grid-template-columns:240px 1fr;gap:16px;max-width:1500px;margin:16px auto;padding:0 12px}
+  @media(max-width:1100px){ .app{grid-template-columns:1fr} aside{display:none} }
+
+  /* Sidebar */
+  aside{background:var(--card);border-radius:12px;padding:12px;height:calc(100vh - 140px);position:sticky;top:106px;overflow:auto;border:1px solid #222}
+  .side-link{display:flex;gap:10px;align-items:center;padding:10px;border-radius:8px;color:#fff;text-decoration:none;margin-bottom:6px;background:#151515;border:1px solid #222}
+  .side-link:hover{background:#1b1b1b}
+  .small{font-size:12px;color:var(--muted)}
+  .channel-row{display:flex;justify-content:space-between;align-items:center;border:1px solid #222;border-radius:10px;padding:8px;margin:6px 0;background:#131313}
+  .sub-btn{padding:6px 10px;border-radius:16px;border:1px solid #2a2a2a;background:#1e1e1e;color:#ddd;cursor:pointer}
+  .sub-btn.active{background:#2a63ff;border-color:#2a63ff;color:#fff}
+
+  /* Main */
+  main{display:flex;flex-direction:column;gap:16px}
+
+  /* Player */
+  .player-wrap{display:grid;grid-template-columns:1fr;gap:12px}
+  .player{background:#000;border-radius:12px;overflow:hidden;min-height:360px}
+  iframe{width:100%;height:500px;border:0;background:#000}
+  @media(max-width:900px){ iframe{height:300px} }
+
+  /* Controls row */
+  .controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .controls select{padding:8px 10px;border-radius:8px;border:1px solid #2a2a2a;background:#141414;color:#ddd;cursor:pointer}
+
+  /* Grid */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+  .card{background:var(--card);border-radius:12px;overflow:hidden;border:1px solid #222;cursor:pointer;
+        box-shadow:0 10px 30px rgba(0,0,0,.25);transition:transform .18s ease, box-shadow .18s ease}
+  .card:hover{transform:translateY(-3px);box-shadow:0 18px 40px rgba(0,0,0,.35)}
+  .thumb{width:100%;height:170px;object-fit:cover;background:#333;display:block}
+  .meta{display:flex;padding:12px;gap:12px}
+  .avatar{width:42px;height:42px;border-radius:50%;background:#333;flex-shrink:0}
+  .info{flex:1}
+  .title{font-weight:800;margin:0 0 6px 0;font-size:15px;line-height:1.3;color:#fff}
+  .channel{font-size:13px;color:var(--muted);margin-bottom:6px}
+  .meta-row{font-size:12px;color:var(--muted)}
+  .pill{display:inline-block;padding:2px 8px;border:1px solid #2a2a2a;border-radius:12px;margin-left:6px;font-size:12px;background:#121212;color:#bbb}
+
+  /* Footer */
+  .center{text-align:center;padding:18px}
+  .load-more{padding:10px 20px;border-radius:24px;border:0;background:var(--soft);color:#fff;cursor:pointer;border:1px solid #2a2a2a}
+  .load-more:hover{background:#202020}
+
+  /* Login modal */
+  .modal{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.6);z-index:60}
+  .modal.show{display:grid}
+  .dialog{width:min(92vw,420px);background:#121212;border:1px solid #2a2a2a;border-radius:14px;padding:18px}
+  .dialog h3{margin:0 0 12px 0}
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+  .field input{padding:10px;border-radius:10px;border:1px solid #2a2a2a;background:#0c0c0c;color:#ddd}
+  .dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" style="color:var(--yt-red)"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.4 3.5 12 3.5 12 3.5s-7.4 0-9.4.6A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c2 .6 9.4.6 9.4.6s7.4 0 9.4-.6a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-5.8 31 31 0 0 0-.5-5.8zM9.8 15.5V8.5l6.3 3.5-6.3 3.5z"/></svg>
+    <span class="text">YouTube</span>
+  </div>
+  <div class="search">
+    <input id="searchInput" placeholder="Search videos or channels (press Enter)" />
+    <button id="searchBtn">Search</button>
+  </div>
+  <div class="actions">
+    <button id="loginBtn" class="btn primary">Sign in</button>
+    <button id="logoutBtn" class="btn" style="display:none;">Sign out</button>
+  </div>
+</header>
+
+<div class="tabs" id="tabs">
+  <button class="tab active" data-route="home">Home</button>
+  <button class="tab" data-route="trending">Trending</button>
+  <button class="tab" data-route="subscriptions">Subscriptions</button>
+</div>
+
+<div class="app">
+  <aside>
+    <a class="side-link" href="#home">🏠 Home</a>
+    <a class="side-link" href="#trending">🔥 Trending</a>
+    <a class="side-link" href="#subscriptions">📺 Subscriptions</a>
+    <hr style="border-color:#222">
+    <div class="small">Channels — click ☆ to (un)subscribe</div>
+    <div id="channelList" style="margin-top:8px"></div>
+  </aside>
+
+  <main>
+    <div class="controls">
+      <select id="sort">
+        <option value="relevance">Sort: Relevance</option>
+        <option value="views-desc">Views: High → Low</option>
+        <option value="views-asc">Views: Low → High</option>
+      </select>
+      <div style="margin-left:auto" class="small">Showing <span id="count">0</span> videos</div>
+    </div>
+
+    <div class="player-wrap">
+      <div class="player">
+        <iframe id="playerFrame" src="about:blank"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen></iframe>
+      </div>
+    </div>
+
+    <section class="grid" id="grid"></section>
+
+    <div class="center">
+      <button class="load-more" id="loadMoreBtn">Load more</button>
+    </div>
+  </main>
+</div>
+
+<!-- Login Modal -->
+<div class="modal" id="loginModal" aria-hidden="true">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <h3 id="loginTitle">Sign in</h3>
+    <div class="field">
+      <label>Username</label>
+      <input id="usernameInput" placeholder="e.g. telugu_fan" />
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input id="passwordInput" type="password" placeholder="••••••••" />
+    </div>
+    <div class="row">
+      <button class="btn" id="cancelLogin">Cancel</button>
+      <button class="btn primary" id="confirmLogin">Sign in</button>
+    </div>
+    <div class="small" style="margin-top:8px;color:#888">Demo only — no real authentication.</div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   DATA
+   - Provide channels with full YouTube links (watch, youtu.be, embed, shorts)
+   - Add Telugu songs & trailers
+========================================================= */
+const channelsData = {
+  "Telugu Songs": [
+    "https://www.youtube.com/watch?v=bC0-orII8wk", // Bava Jaldi Raava (folk)
+    "https://www.youtube.com/watch?v=2voCBpYfFI4", // Ranu Bombai Ki
+    "https://www.youtube.com/watch?v=uhY2fqU_1yA", // Koyila Private
+    "https://www.youtube.com/watch?v=l1EssrLxt7E", // Samajavaragamana
+    "https://www.youtube.com/watch?v=tLQLa6lM3Us"  // Butta Bomma
+  ],
+  "Telugu Movies": [
+    "https://www.youtube.com/watch?v=MLpWrANjFbI", // Ala Vaikunthapurramuloo Trailer
+    "https://www.youtube.com/watch?v=9J1aQzQx3EA", // Pushpa Trailer
+    "https://www.youtube.com/watch?v=QwEk6d0UL-0", // Baahubali Trailer
+    "https://www.youtube.com/watch?v=VSOz4_8M8kY"  // RRR Trailer
+  ],
+  "Tech Channel": [
+    "https://www.youtube.com/watch?v=TaQk5myCk00",
+    "https://www.youtube.com/watch?v=b5KW2NWOvgY",
+    "https://youtu.be/LXb3EKWsInQ"
+  ]
+};
+
+/* Optional metadata; any missing ids will get auto placeholders */
+const videoMeta = {
+  "bC0-orII8wk": { title:"Bava Jaldi Raava (Folk)", channel:"Mamidi Mounika", views:"100M views", published:"1 day ago" },
+  "2voCBpYfFI4": { title:"Ranu Bombai Ki", channel:"Rathod Tunes", views:"90M views", published:"1 week ago" },
+  "uhY2fqU_1yA": { title:"Koyila Private Song", channel:"Dethadi Harika", views:"2M views", published:"3 months ago" },
+  "l1EssrLxt7E": { title:"Samajavaragamana - Ala Vaikunthapurramuloo", channel:"Aditya Music", views:"250M views", published:"3 yrs ago" },
+  "tLQLa6lM3Us": { title:"Butta Bomma - Ala Vaikunthapurramuloo", channel:"T-Series", views:"500M views", published:"3 yrs ago" },
+  "MLpWrANjFbI": { title:"Ala Vaikunthapurramuloo Trailer", channel:"Haarika & Hassine Creations", views:"50M views", published:"4 yrs ago" },
+  "9J1aQzQx3EA": { title:"Pushpa Trailer", channel:"Mythri Movie Makers", views:"120M views", published:"2 yrs ago" },
+  "QwEk6d0UL-0": { title:"Baahubali Trailer", channel:"Dharma Productions", views:"80M views", published:"8 yrs ago" },
+  "VSOz4_8M8kY": { title:"RRR Trailer", channel:"DVV Entertainment", views:"70M views", published:"2 yrs ago" }
+};
+
+/* =========================================================
+   HELPERS
+========================================================= */
+function extractVideoId(url){
+  try{
+    if(!/^https?:\/\//.test(url)) url = 'https://' + url;
+    const u = new URL(url);
+    if(u.hostname.includes('youtube.com') && u.searchParams.get('v')) return u.searchParams.get('v'); // watch?v=
+    const m = u.pathname.match(/\/(embed|shorts)\/([a-zA-Z0-9_-]{4,})/);
+    if(m) return m[2];
+    if(u.hostname.includes('youtu.be')) return u.pathname.replace(/^\/+/,'').split('/')[0];
+  }catch(e){
+    const m = (url||'').match(/(?:v=|\/embed\/|\.be\/|\/shorts\/)([a-zA-Z0-9_-]{4,})/);
+    if(m) return m[1];
+  }
+  return null;
+}
+function embedUrl(link){
+  const id = extractVideoId(link);
+  return id ? `https://www.youtube.com/embed/${id}` : null;
+}
+function getMeta(id){
+  return videoMeta[id] || { title:`Video ${id}`, channel:'Unknown', views:'—', published:'—' };
+}
+
+/* =========================================================
+   STATE (localStorage for demo auth + subs)
+========================================================= */
+const STORAGE_KEYS = {
+  user: 'yt_demo_user',
+  subs: 'yt_demo_subs' // per user; we’ll namespace
+};
+function getUser(){ return JSON.parse(localStorage.getItem(STORAGE_KEYS.user) || 'null'); }
+function setUser(u){ u?localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(u)):localStorage.removeItem(STORAGE_KEYS.user); updateAuthUI(); }
+function subsKey(){ const u=getUser(); return `${STORAGE_KEYS.subs}:${u?u.username:'guest'}`; }
+function getSubs(){ return new Set(JSON.parse(localStorage.getItem(subsKey()) || '[]')); }
+function setSubs(set){ localStorage.setItem(subsKey(), JSON.stringify([...set])); }
+
+/* =========================================================
+   BUILD MASTER VIDEO LIST
+========================================================= */
+const allVideos = []; // {id, embed, channel}
+Object.keys(channelsData).forEach(ch=>{
+  channelsData[ch].forEach(link=>{
+    const id = extractVideoId(link);
+    if(id) allVideos.push({ id, embed:embedUrl(link), channel:ch });
+  });
+});
+
+/* =========================================================
+   ELEMENTS
+========================================================= */
+const grid = document.getElementById('grid');
+const playerFrame = document.getElementById('playerFrame');
+const channelList = document.getElementById('channelList');
+const countEl = document.getElementById('count');
+const sortSel = document.getElementById('sort');
+const tabsEl = document.getElementById('tabs');
+const loginBtn = document.getElementById('loginBtn');
+const logoutBtn = document.getElementById('logoutBtn');
+const loginModal = document.getElementById('loginModal');
+const usernameInput = document.getElementById('usernameInput');
+const passwordInput = document.getElementById('passwordInput');
+const confirmLogin = document.getElementById('confirmLogin');
+const cancelLogin = document.getElementById('cancelLogin');
+
+/* =========================================================
+   RENDER SIDEBAR CHANNELS (with subscribe toggles)
+========================================================= */
+function renderChannels(){
+  channelList.innerHTML = '';
+  const subs = getSubs();
+  Object.keys(channelsData).forEach(ch=>{
+    const row = document.createElement('div');
+    row.className = 'channel-row';
+    row.innerHTML = `
+      <div>${ch}</div>
+      <div>
+        <button class="sub-btn ${subs.has(ch)?'active':''}" data-ch="${ch}">
+          ${subs.has(ch)?'★ Subscribed':'☆ Subscribe'}
+        </button>
+      </div>`;
+    row.querySelector('.sub-btn').onclick = (e)=>{
+      const c = e.currentTarget.getAttribute('data-ch');
+      const s = getSubs();
+      if(s.has(c)) s.delete(c); else s.add(c);
+      setSubs(s);
+      renderChannels();
+      if(currentRoute()==='subscriptions') routeTo('subscriptions'); // refresh list
+    };
+    channelList.appendChild(row);
+  });
+}
+
+/* =========================================================
+   GRID & PLAYER
+========================================================= */
+let shown = []; let page = 0; const PAGE_SIZE = 9;
+
+function applySort(list){
+  const s = sortSel.value;
+  if(s==='relevance') return list;
+  const withViews = list.map(v=>{
+    const n = parseInt((getMeta(v.id).views+'').replace(/\D/g,''))||0;
+    return {...v, _views:n};
+  });
+  withViews.sort((a,b)=> s==='views-desc' ? b._views - a._views : a._views - b._views );
+  return withViews.map(({_views, ...rest})=>rest);
+}
+
+function renderGrid(reset=true){
+  if(reset){ grid.innerHTML=''; page=0; }
+  const start = page*PAGE_SIZE;
+  const items = shown.slice(start, start+PAGE_SIZE);
+  items.forEach(v=>{
+    const m = getMeta(v.id);
+    const card = document.createElement('div');
+    card.className='card';
+    card.innerHTML=`
+      <img class="thumb" src="https://img.youtube.com/vi/${v.id}/hqdefault.jpg" loading="lazy" alt="${m.title}">
+      <div class="meta">
+        <div class="avatar"></div>
+        <div class="info">
+          <div class="title">${m.title}</div>
+          <div class="channel">${m.channel} <span class="pill">${v.channel}</span></div>
+          <div class="meta-row">${m.views} • ${m.published}</div>
+        </div>
+      </div>`;
+    card.onclick = ()=> loadVideo(v.embed);
+    grid.appendChild(card);
+  });
+  page++;
+  countEl.textContent = shown.length;
+}
+
+function loadVideo(url){
+  if(!url) return;
+  playerFrame.src = url + '?autoplay=1';
+  if(window.innerWidth < 1100) window.scrollTo({ top: playerFrame.getBoundingClientRect().top + window.scrollY - 120, behavior: 'smooth' });
+}
+
+/* =========================================================
+   ROUTING (Home / Trending / Subscriptions)
+========================================================= */
+function currentRoute(){
+  const r = (location.hash.replace('#','') || 'home').toLowerCase();
+  return ['home','trending','subscriptions'].includes(r) ? r : 'home';
+}
+function highlightTab(route){
+  [...tabsEl.querySelectorAll('.tab')].forEach(t=>{
+    t.classList.toggle('active', t.dataset.route===route);
+  });
+}
+function routeTo(route){
+  // compute list for route
+  if(route==='home'){
+    shown = applySort(allVideos.slice());
+  }else if(route==='trending'){
+    // sort by views desc
+    sortSel.value = 'views-desc';
+    shown = applySort(allVideos.slice());
+  }else if(route==='subscriptions'){
+    const user = getUser();
+    const subs = getSubs();
+    if(!user || subs.size===0){
+      // show a friendly prompt card
+      grid.innerHTML = `
+        <div class="card" style="grid-column:1/-1;padding:20px">
+          <div class="title">No subscriptions yet.</div>
+          <div class="meta-row" style="margin-top:6px">Sign in and subscribe to your favorite channels from the sidebar (☆ button).</div>
+        </div>`;
+      shown = [];
+      countEl.textContent = 0;
+      return;
+    }else{
+      shown = allVideos.filter(v => subs.has(v.channel));
+      shown = applySort(shown);
+    }
+  }
+  // render grid
+  grid.innerHTML=''; page=0; renderGrid(true); renderGrid(false);
+  if(shown[0]) loadVideo(shown[0].embed);
+  highlightTab(route);
+}
+
+window.addEventListener('hashchange', ()=> routeTo(currentRoute()));
+tabsEl.addEventListener('click', (e)=>{
+  const t = e.target.closest('.tab'); if(!t) return;
+  location.hash = t.dataset.route;
+});
+
+/* =========================================================
+   SEARCH / SORT / LOAD MORE
+========================================================= */
+document.getElementById('searchBtn').onclick = doSearch;
+document.getElementById('searchInput').addEventListener('keydown', e=>{ if(e.key==='Enter') doSearch(); });
+function doSearch(){
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  if(!q){ routeTo(currentRoute()); return; }
+  shown = allVideos.filter(v=>{
+    const m = getMeta(v.id);
+    return (m.title + ' ' + (m.channel||'') + ' ' + v.channel).toLowerCase().includes(q);
+  });
+  shown = applySort(shown);
+  grid.innerHTML=''; page=0; renderGrid(true); renderGrid(false);
+  if(shown[0]) loadVideo(shown[0].embed);
+}
+sortSel.addEventListener('change', ()=>{
+  shown = applySort(shown.slice());
+  grid.innerHTML=''; page=0; renderGrid(true); renderGrid(false);
+});
+document.getElementById('loadMoreBtn').onclick = ()=> renderGrid(false);
+
+/* =========================================================
+   AUTH (Demo)
+========================================================= */
+function updateAuthUI(){
+  const user = getUser();
+  loginBtn.style.display = user ? 'none' : 'inline-block';
+  logoutBtn.style.display = user ? 'inline-block' : 'none';
+  renderChannels(); // re-render subs for correct namespacing
+  if(currentRoute()==='subscriptions') routeTo('subscriptions');
+}
+loginBtn.onclick = ()=> {
+  loginModal.classList.add('show');
+  usernameInput.focus();
+};
+cancelLogin.onclick = ()=> loginModal.classList.remove('show');
+confirmLogin.onclick = ()=> {
+  const username = usernameInput.value.trim();
+  const pw = passwordInput.value; // not used; demo only
+  if(!username){ alert('Enter a username'); return; }
+  setUser({username});
+  usernameInput.value=''; passwordInput.value='';
+  loginModal.classList.remove('show');
+};
+logoutBtn.onclick = ()=> {
+  if(confirm('Sign out?')) setUser(null);
+};
+
+/* =========================================================
+   INIT
+========================================================= */
+renderChannels();
+updateAuthUI();
+if(allVideos[0]) loadVideo(allVideos[0].embed);
+routeTo(currentRoute()); // default "home"
+</script>
+</body>
+</html>
